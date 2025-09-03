@@ -1,0 +1,95 @@
+## 🧩 System Setup
+
+* Molecule: **Heme group (heme.pdb)**
+* Force field: **CHARMM36 (via `pdb2gmx`)**
+* Water model: **TIP3P** (specified in `pdb2gmx`, though not explicitly solvated here — vacuum simulation)
+
+---
+
+## ⚙️ Workflow
+
+### 1. Generate topology and coordinate files
+
+```bash
+gmx pdb2gmx -f heme.pdb -o heme.gro -p topol.top -water tip3p
+```
+
+* Input: `heme.pdb`
+* Output:
+
+  * `heme.gro` → processed structure
+  * `topol.top` → topology file
+
+---
+
+### 2. Define the simulation box
+
+```bash
+gmx editconf -f heme.gro -o heme_box.gro -c -d 1.0 -bt cubic
+```
+
+* Places the heme molecule at the **center** of a cubic box
+* Minimum distance from box edge = **1.0 nm**
+
+---
+
+### 3. Energy minimization input preparation
+
+```bash
+gmx grompp -f md.mdp -po emout.mdp -c heme_box.gro -p topol.top -pp topo_out.top -o minimise.tpr
+```
+
+* Preprocesses input for minimization
+* Outputs:
+
+  * `minimise.tpr` → portable binary run input file
+  * `emout.mdp` → processed MD parameter file
+  * `topo_out.top` → processed topology
+
+---
+
+### 4. Run energy minimization
+
+```bash
+gmx mdrun -v -deffnm minimise
+```
+
+* Runs energy minimization
+* Outputs:
+
+  * `minimise.gro` → minimized structure
+  * `minimise.log`, `minimise.edr`, etc.
+
+---
+
+### 5. MD production run input preparation
+
+```bash
+gmx grompp -f md.mdp -c minimise.gro -p topol.top -o md.tpr -po md_out.mdp
+gmx mdrun -deffnm md -v 
+```
+
+* Prepares input for MD simulation
+* Outputs:
+
+  * `md.tpr` → run input file for production MD
+  * `md_out.mdp` → processed parameter file
+
+---
+
+## 📂 Output Files
+
+* **Topology & Parameters**: `topol.top`, `topo_out.top`, `*.mdp`
+* **Coordinates**: `heme.gro`, `heme_box.gro`, `minimise.gro`
+* **Run Inputs**: `minimise.tpr`, `md.tpr`
+* **Logs & Trajectories**: `minimise.log`, `minimise.edr`, `md.log`, `md.trr`, `md.xtc`
+
+---
+
+## 📝 Notes
+
+* This is a **vacuum simulation** (no explicit solvent added).
+* TIP3P is specified in `pdb2gmx`, but water molecules were not included in the box.
+* For **realistic biophysical simulations**, solvating the system and adding ions is recommended.
+* The same workflow can be adapted for **solvated simulations** by including `gmx solvate` and `gmx genion` steps.
+
